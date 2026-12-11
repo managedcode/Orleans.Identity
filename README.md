@@ -143,6 +143,25 @@ These read the propagated Orleans request context. The user ID must come from
 the authenticated primary identity. Product-specific roles and resource
 authorization remain the application's responsibility.
 
+To declare authorization once for every method of a grain interface, use `[GrainAuthorize]` from
+`ManagedCode.Orleans.Identity.Core.Attributes`; the ASP.NET Core `[Authorize]` attribute supports only classes and methods.
+`[GrainAuthorize]` derives from `AuthorizeAttribute`, so `Roles` and `Policy` work as usual. Method-level `[Authorize]`
+requirements are combined with it (all must pass), and a method-level `[AllowAnonymous]` stays a public override.
+
+```csharp
+[GrainAuthorize]
+public interface IOrderGrain : IGrainWithGuidKey
+{
+    Task<Order> GetAsync();                 // any authenticated caller
+
+    [Authorize(Roles = "Admin")]
+    Task CancelAsync();                     // authenticated and Admin
+
+    [AllowAnonymous]
+    Task<string> GetStatusAsync();          // anonymous allowed
+}
+```
+
 `[Authorize(Policy = "...")]` is supported through ASP.NET Core authorization services registered in the silo.
 Grain authorization rejects authentication schemes declared on attributes or policies because grain calls run outside the
 HTTP authentication scheme selector.
