@@ -1,4 +1,7 @@
+using System.Net;
 using System.Security.Claims;
+using ManagedCode.Communication;
+using ManagedCode.Communication.Helpers;
 using ManagedCode.Orleans.Identity.Core.Constants;
 using ManagedCode.Orleans.Identity.Tests.Cluster;
 using ManagedCode.Orleans.Identity.Tests.Cluster.Grains;
@@ -27,14 +30,15 @@ public class VerifyFilterTest
     }
 
     [Fact]
-    public async Task VerifyFilter_DirectGrainCall_WithoutRole_ShouldThrow()
+    public async Task VerifyFilter_DirectGrainCall_WithoutRole_ShouldThrowForbidden()
     {
         var userGrain = SetUserContextAndGetUserGrain(TestRoles.USER);
 
         try
         {
-            var exception = await Should.ThrowAsync<UnauthorizedAccessException>(async () => await userGrain.BanUser());
+            var exception = await Should.ThrowAsync<ForbiddenAccessException>(async () => await userGrain.BanUser());
             exception.Message.ShouldContain(AccessDeniedMessage);
+            HttpStatusCodeHelper.GetStatusCodeForException(exception).ShouldBe(HttpStatusCode.Forbidden);
         }
         finally
         {
@@ -43,16 +47,17 @@ public class VerifyFilterTest
     }
 
     [Fact]
-    public async Task VerifyFilter_InterfaceMethodAuthorization_WithoutRole_ShouldThrow()
+    public async Task VerifyFilter_InterfaceMethodAuthorization_WithoutRole_ShouldThrowForbidden()
     {
         var userGrain = SetUserContextAndGetUserGrain(TestRoles.USER);
 
         try
         {
-            var exception = await Should.ThrowAsync<UnauthorizedAccessException>(
+            var exception = await Should.ThrowAsync<ForbiddenAccessException>(
                 async () => await userGrain.GetInterfaceAdminInfo()
             );
             exception.Message.ShouldContain(AccessDeniedMessage);
+            HttpStatusCodeHelper.GetStatusCodeForException(exception).ShouldBe(HttpStatusCode.Forbidden);
         }
         finally
         {
@@ -61,7 +66,7 @@ public class VerifyFilterTest
     }
 
     [Fact]
-    public async Task VerifyFilter_ClassAuthorization_WithoutUser_ShouldThrow()
+    public async Task VerifyFilter_ClassAuthorization_WithoutUser_ShouldThrowUnauthorized()
     {
         var userGrain = GetUserGrainWithoutUserContext();
 
@@ -70,7 +75,9 @@ public class VerifyFilterTest
             var exception = await Should.ThrowAsync<UnauthorizedAccessException>(
                 async () => await userGrain.AddToList()
             );
+            exception.ShouldBeOfType<UnauthorizedAccessException>();
             exception.Message.ShouldContain(AccessDeniedMessage);
+            HttpStatusCodeHelper.GetStatusCodeForException(exception).ShouldBe(HttpStatusCode.Unauthorized);
         }
         finally
         {
@@ -95,16 +102,17 @@ public class VerifyFilterTest
     }
 
     [Fact]
-    public async Task VerifyFilter_PolicyAuthorization_WithoutRequiredClaim_ShouldThrow()
+    public async Task VerifyFilter_PolicyAuthorization_WithoutRequiredClaim_ShouldThrowForbidden()
     {
         var userGrain = SetUserContextAndGetUserGrain(TestRoles.ADMIN);
 
         try
         {
-            var exception = await Should.ThrowAsync<UnauthorizedAccessException>(
+            var exception = await Should.ThrowAsync<ForbiddenAccessException>(
                 async () => await userGrain.GetPolicyInfo()
             );
             exception.Message.ShouldContain(AccessDeniedMessage);
+            HttpStatusCodeHelper.GetStatusCodeForException(exception).ShouldBe(HttpStatusCode.Forbidden);
         }
         finally
         {

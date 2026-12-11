@@ -24,7 +24,9 @@ The repository ships three NuGet packages. Package links open the latest stable 
 ## Key capabilities
 
 - **Authorization parity with ASP.NET Core** – Grains honor `[Authorize]`, `[AllowAnonymous]`, and role restrictions declared on
-grains or grain interfaces. Unauthorized calls throw `UnauthorizedAccessException` before grain logic runs.
+grains or grain interfaces. A call without an authenticated user throws `UnauthorizedAccessException` (401). An
+authenticated user that fails a role or policy check gets `ForbiddenAccessException` from ManagedCode.Communication (403),
+which derives from `UnauthorizedAccessException`. Both are thrown before grain logic runs.
 - **Automatic claim propagation** – HTTP controllers and SignalR hubs copy the authenticated user into Orleans `RequestContext`
 so that the grain filter can evaluate claims and roles consistently.
 - **Grain-side helpers** – Call `this.GetCurrentUser()` inside a grain to access the caller’s `ClaimsPrincipal` without repeating

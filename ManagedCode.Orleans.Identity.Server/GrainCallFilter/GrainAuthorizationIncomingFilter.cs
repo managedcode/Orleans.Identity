@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using System.Security.Claims;
 using System.Threading.Tasks;
+using ManagedCode.Communication;
 using ManagedCode.Orleans.Identity.Core.Constants;
 using Microsoft.AspNetCore.Authorization;
 using Orleans.Runtime;
@@ -92,7 +93,8 @@ public class GrainAuthorizationIncomingFilter(
 
         if (!authorizationResult.Succeeded)
         {
-            throw new UnauthorizedAccessException(AccessDeniedNotAuthorized);
+            // The caller is authenticated but its identity does not satisfy the policy: 403, not 401.
+            throw new ForbiddenAccessException(AccessDeniedNotAuthorized);
         }
     }
 
